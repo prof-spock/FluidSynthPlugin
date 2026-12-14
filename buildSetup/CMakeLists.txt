@@ -1,11 +1,12 @@
-###############################################
+##############################################
 # CMAKE file for the FluidSynthPlugin project #
 #                                             #
 # Dr. Thomas Tensi, 2022-04                   #
 ###############################################
 
 CMAKE_MINIMUM_REQUIRED(VERSION 3.20...4.4)
-SET(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
+
+SET(CMAKE_OSX_DEPLOYMENT_TARGET "12.3" CACHE STRING "" FORCE)
 
 PROJECT(FluidSynthPlugin
         VERSION 1.0
@@ -20,10 +21,9 @@ INCLUDE(_GlobalConfiguration.cmake)
 INCLUDE(_GlobalConfiguration_Plugin.cmake)
 
 # --- compiler ---
-INCLUDE(_PluginSpecificCompilerConfiguration.cmake)
-# first JUCE plugin settings, then global compiler settings
-INCLUDE(_CPPCompilerConfiguration_Plugin.cmake)
-INCLUDE(_CPPCompilerConfiguration.cmake)
+INCLUDE(_CompilerConfiguration.cmake)
+INCLUDE(_CompilerConfiguration_Plugin.cmake)
+CMPCONF_initialize()
 
 # --- LaTeX ---
 FIND_PACKAGE(LATEX QUIET OPTIONAL_COMPONENTS PDFLATEX)
@@ -45,6 +45,18 @@ SET(pluginNameList FluidSynthPlugin)
 
 # the name of the file converter
 SET(converterName FluidSynthFileConverter)
+
+# the list of supported plugin formats
+SET(pluginFormatList "AU" "LV2" "VST3")
+# SET(pluginFormatList "AU" "VST3")
+# SET(pluginFormatList "LV2")
+
+# architectures used when building for MacOS (universal build)
+SET(architecturesForMacOS "arm64" "x86_64")
+
+# the plugin (suite) version
+SET(pluginVersion       0.8.3)
+SET(pluginVersionNumber 0x000803)
 
 # ===================
 # === directories ===
@@ -77,6 +89,8 @@ CMAKE_PATH(SET srcMidiSupportDirectory NORMALIZE
            ${srcDirectory}/MIDI)
 CMAKE_PATH(SET srcMainRootDirectory NORMALIZE
            ${srcDirectory}/Main)
+CMAKE_PATH(SET srcSupportToolsDirectory NORMALIZE
+           ${CMAKE_CURRENT_SOURCE_DIR}/SupportTools)
 
 # directories for the plugins (currently only a single one) and the
 # player
@@ -108,11 +122,11 @@ CMAKE_PATH(SET testFileDirectory NORMALIZE
 # --- include directories ---
 
 SET(standardIncludeDirectoryList
-    ${srcAudioSupportDirectory}
     ${srcBaseModulesDirectory}
     ${srcContainersDirectory}
     ${srcGenericTypesDirectory}
     ${srcPrimitivesDirectory}
+    ${srcAudioSupportDirectory}
     ${srcLibrariesDirectory}
     ${srcStdCFacadeDirectory}
     ${srcMainRootDirectory}
@@ -219,59 +233,28 @@ SET(commonSrcFileList
 LIST(APPEND allSrcFileList ${commonSrcFileList})
 
 #---------------------------------------------------------------------
-# --- XXXFileList_VST is the file name list for the VST3i library  ---
-# --- for some plugin                                              ---
+# --- construct XXXFileList_YYY as the file name list for the      ---
+# --- library for all effects XXX and plugin formats YYY           ---
 # --------------------------------------------------------------------
 
 FOREACH(pluginName ${pluginNameList})
     CMAKE_PATH(SET effectDirectory NORMALIZE
                ${src${pluginName}Directory})
 
-    SET(fileListName src${pluginName}FileList_VST)
-
-    SET(${fileListName}
+    SET(standardPluginFileList
         ${srcMainRootDirectory}/BuildInformation.cpp
         ${effectDirectory}/${pluginName}_Editor.cpp
         ${effectDirectory}/${pluginName}_EditorSupport.cpp
         ${effectDirectory}/${pluginName}_EventProcessor.cpp
-        ${srcJuceFacadeDirectory}/JucePlugin-VST_1.${GLOBP_juceFileExtension}
     )
-    
-    IF(WINDOWS)
-        LIST(APPEND ${fileListName}
-             ${effectDirectory}/resources.rc
-        )
-    ENDIF(WINDOWS)
 
-    LIST(APPEND allSrcFileList ${${fileListName}})
+    SET(facadeFilePrefix "${srcJuceFacadeDirectory}/JucePlugin")
+
+    GLOBP_setupFileNameLists_plugin_ALL(${pluginName}
+                                        "${pluginFormatList}"
+                                        "${standardPluginFileList}"
+                                        ${facadeFilePrefix})
 ENDFOREACH(pluginName)
-
-# -----------------------------------------------------------------
-# --- XXXFileList_AU is the file name list for the AU library   ---
-# --- for some plugin                                           ---
-# -----------------------------------------------------------------
-
-IF(MACOS)
-    FOREACH(pluginName ${pluginNameList})
-        CMAKE_PATH(SET effectDirectory NORMALIZE
-                   ${src${pluginName}Directory})
-
-        SET(fileListName src${pluginName}FileList_AU)
-
-        SET(${fileListName}
-            ${srcMainRootDirectory}/BuildInformation.cpp
-            ${effectDirectory}/${pluginName}_EventProcessor.cpp
-            ${effectDirectory}/${pluginName}_Editor.cpp
-            ${effectDirectory}/${pluginName}_EditorSupport.cpp
-            ${srcJuceFacadeDirectory}/JucePlugin-util.cpp
-            ${srcJuceFacadeDirectory}/JucePlugin-AU_1.mm
-            ${srcJuceFacadeDirectory}/JucePlugin-AU_2.mm
-            ${srcJuceFacadeDirectory}/JucePlugin-Standalone.cpp
-        )
-
-        LIST(APPEND allSrcFileList ${${fileListName}})
-    ENDFOREACH(pluginName)
-ENDIF(MACOS)
 
 # -------------------------------------------------------------------
 # --- the list of dynamic libraries per platform                  ---
@@ -324,14 +307,25 @@ LIST(APPEND regressionTestFileList
      ${testFileDirectory}/test_drums.mid
      ${testFileDirectory}/test_keyboard.mid
      ${testFileDirectory}/SimpleTestSoundfont.sf2
-     ${testFileDirectory}/testFluidSynth-44100-VST3.rpp
-     ${testFileDirectory}/testFluidSynth-48000-VST3.rpp
-     ${testFileDirectory}/testFluidSynth-48000-singleVoice-VST3.rpp
 )
 
-IF(MACOS)
+IF(AU IN_LIST pluginFormatList AND MACOS)
     LIST(APPEND regressionTestFileList
          ${testFileDirectory}/testFluidSynth-48000-singleVoice-AU.rpp
+    )
+ENDIF()
+
+IF(LV2 IN_LIST pluginFormatList)
+    LIST(APPEND regressionTestFileList
+         ${testFileDirectory}/testFluidSynth-48000-singleVoice-LV2.rpp
+    )
+ENDIF()
+
+IF(VST3 IN_LIST pluginFormatList)
+    LIST(APPEND regressionTestFileList
+         ${testFileDirectory}/testFluidSynth-44100-VST3.rpp
+         ${testFileDirectory}/testFluidSynth-48000-VST3.rpp
+         ${testFileDirectory}/testFluidSynth-48000-singleVoice-VST3.rpp
     )
 ENDIF()
 
@@ -340,6 +334,7 @@ ENDIF()
 ###########
 
 INCLUDE_DIRECTORIES(${standardIncludeDirectoryList})
+SET(CMAKE_OSX_ARCHITECTURES ${architecturesForMacOS})
 
 # ==================================
 # === intermediate library files ===
@@ -357,6 +352,19 @@ GLOBP_makeTarget_juceFramework(${jucePrefix})
 
 ADD_CUSTOM_TARGET(SupportLibraries ALL)
 ADD_DEPENDENCIES(SupportLibraries JuceFramework)
+
+# ================================================
+# === support tools e.g. for generating module ===
+# === information for VST3 and LV2             ===
+# ================================================
+
+SET(supportToolsTargetNamePrefix "PluginSupportTools")
+
+GLOBP_makeTarget_pluginSupportTools(${supportToolsTargetNamePrefix}
+                                    "${pluginFormatList}"
+                                    ${srcSupportToolsDirectory}
+                                    ${JUCE_DIR}
+                                    "CommonProjectLibrary")
 
 # ==============================
 # === effective target files ===
@@ -382,6 +390,7 @@ ENDIF()
 SET(targetName ${converterName})
 SET(fluidSynthConverterFileList
     ${srcBaseModulesDirectory}/CommandLineArguments.cpp
+    ${srcMainRootDirectory}/BuildInformation.cpp
     ${srcMidiSupportDirectory}/MidiFile.cpp
     ${srcAudioSupportDirectory}/WaveFile.cpp
     ${srcFluidSynthConverterDirectory}/FluidSynthFileConverter.cpp
@@ -392,53 +401,47 @@ SET(fluidSynthConverterFileList
 ADD_EXECUTABLE(${targetName} ${fluidSynthConverterFileList})
 CMPCONF_addCompilerFlags(${targetName} TRUE)
 TARGET_LINK_LIBRARIES(${targetName} CommonProjectLibrary)
-ADD_DEPENDENCIES(FluidSynthPlugins ${targetName})
 
 # -----------------------------------------------------------------
 # --- build a dynamic library for each effect with Juce GUI and ---
-# --- VST client plus that plugin                               ---
+# --- format specific client plus that plugin                   ---
 # -----------------------------------------------------------------
 
 FOREACH(pluginName ${pluginNameList})
-    SET(libraryName ${pluginName})
-    SET(targetName ${libraryName}_VST)
-    SET(sourceFileList ${src${pluginName}FileList_VST})
-    SET(libraryList CommonProjectLibrary JuceFramework)
+    SET(parentTargetList "FluidSynthPlugins")
+    SET(libraryList
+        CommonProjectLibrary JuceFramework ${unixLibraryList})
+    SET(definitionList
+        JucePlugin_Version=${pluginVersion}
+        JucePlugin_VersionCode=${pluginVersionNumber}
+        JucePlugin_VersionString="${pluginVersion}"
 
-    GLOBP_makeTarget_pluginVST(
-        ${targetName} ${pluginName} ${libraryName}
-        "${sourceFileList}"
-        "${additionalIncludeDirectoryList}"
-        "${libraryList}"
-        "${unixLibraryList}"
+        JucePlugin_IsMidiEffect=0
+        JucePlugin_IsSynth=1
+        JucePlugin_ProducesMidiOutput=0
+        JucePlugin_WantsMidiInput=1
     )
 
-    ADD_DEPENDENCIES(FluidSynthPlugins ${targetName})
+    # define the specific data for each plugin format
+    SET(lv2PluginClass "InstrumentPlugin")
+    SET(vst3Category   "Instrument/Synth")
+
+    GLOBP_collectPluginFormatData(${pluginName} ${pluginName}
+                                  "aumu" 0x61756d75 "Flui"
+                                  "" ${lv2PluginClass}
+                                  TRUE ${vst3Category})
+
+    GLOBP_makeTarget_plugin(${parentTargetList}
+                            ${supportToolsTargetNamePrefix}
+                            ${pluginName}
+                            ${pluginName}
+                            "${pluginFormatList}"
+                            "${definitionList}"
+                            "${additionalIncludeDirectoryList}"
+                            "${libraryList}"
+                            "formatDataList"
+    )
 ENDFOREACH(pluginName)
-
-# -----------------------------------------------------------------
-# --- build an audio unit app for each effect with Juce GUI and ---
-# --- AUv3 client plus the static library of that plugin        ---
-# -----------------------------------------------------------------
-
-IF(MACOS)
-    FOREACH(pluginName ${pluginNameList})
-        SET(libraryName ${pluginName})
-        SET(targetName ${libraryName}_AU)
-        SET(sourceFileList ${src${pluginName}FileList_AU})
-        SET(libraryList CommonProjectLibrary JuceFramework)
-
-        GLOBP_makeTarget_pluginAU(${targetName} ${pluginName} ${libraryName}
-                                  ${pluginName} "DrTT: ${pluginName}"
-                                  "aumu" "Flui"
-                                  "${sourceFileList}"
-                                  "${additionalIncludeDirectoryList}"
-                                  "${libraryList}"
-        )
-
-        ADD_DEPENDENCIES(FluidSynthPlugins ${targetName})
-    ENDFOREACH(pluginName)
-ENDIF()
 
 # ---------------------------
 # --- documentation ---
@@ -470,9 +473,10 @@ INSTALL(TARGETS ${converterName}
 INSTALL(FILES ${dynamicLibraryList}
         DESTINATION ${targetConverterDirectory})
 
-# --- install the VST3i and AU plugins to platform directory ---
+# --- install the effect plugins for all the plugin formats to
+# --- platform directory
 FOREACH(pluginName ${pluginNameList})
-    SET(libraryName ${pluginName})
-    GLOBP_install_pluginVST(${libraryName} "${dynamicLibraryList}")
-    GLOBP_install_pluginAU(${libraryName} "${dynamicLibraryList}")
+    GLOBP_install_plugin_ALL(${pluginName}
+                             "${pluginFormatList}"
+                             "${dynamicLibraryList}")
 ENDFOREACH(pluginName)

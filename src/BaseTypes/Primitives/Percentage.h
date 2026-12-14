@@ -93,15 +93,9 @@ namespace BaseTypes::Primitives {
                          IN Natural fractionalDigitCount = 0,
                          IN String& padString = "0") const
         {
-            String result = std::to_string(_value);
-            const Natural length{result.size()};
-            Natural padCount =
-                (precision >  length ? precision - length : 0);
-
-            while (padCount-- > 0) {
-                result = padString + result;
-            }
-
+            String result =
+                Real{_value}.toString(precision, fractionalDigitCount,
+                                      padString);
             return result + "%";
         }
 

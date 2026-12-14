@@ -767,7 +767,7 @@ String StringUtil::toString (IN Object object)
 
 String StringUtil::toString (IN Real r)
 {
-    return std::to_string(double(r));
+    return r.toString();
 }
 
 /*--------------------*/

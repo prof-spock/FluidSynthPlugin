@@ -48,5 +48,5 @@ String BuildInformation::time ()
 
 String BuildInformation::version ()
 {
-    return "0.8.1";
+    return "0.8.3";
 }

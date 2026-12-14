@@ -14,6 +14,7 @@
 #include "FluidSynthFileConverter.h"
 
 #include "Assertion.h"
+#include "BuildInformation.h"
 #include "CommandLineArguments.h"
 #include "DynamicLibrary.h"
 #include "File.h"
@@ -34,6 +35,7 @@ using BaseModules::CommandLineArgumentHandler;
 using BaseModules::File;
 using BaseModules::OperatingSystem;
 using Libraries::DynamicLibrary;
+using Main::BuildInformation;
 using MIDI::MidiEventConverter;
 using MIDI::MidiEventKind;
 using MIDI::MidiMetaEventKind;
@@ -144,9 +146,6 @@ struct _EventTime {
 
 /** name of this program (e.g. for error messages) */
 static const String _programName = "fluidSynthFileConverter";
-
-/** version of this program */
-const String _version = "0.2";
 
 /** count of channels supported by this program */
 const Natural _channelCount = 2;
@@ -548,7 +547,9 @@ _handleCommandLineArguments (IN Natural argumentCount,
         } else if (abstractName == "VERBOSE") {
             renderSettings.set("synth.verbose", "1");
         } else if (abstractName == "VERSION") {
-            String message = STR::expand("%1 %2", _programName, _version);
+            String message = STR::expand("%1 v%2 (%3)", _programName,
+                                         BuildInformation::version(),
+                                         BuildInformation::date());
             _writeMessage(message, false);
         }
     }

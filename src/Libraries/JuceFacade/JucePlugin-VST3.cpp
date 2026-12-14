@@ -1,6 +1,6 @@
 /**
  * @file
- * The <C>JucePlugin-VST_1</C> connects to the JUCE framework client
+ * The <C>JucePlugin-VST3</C> connects to the JUCE framework client
  * functions for a VST3 plugin.
  *
  * @author Dr. Thomas Tensi

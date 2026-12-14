@@ -30,7 +30,7 @@ Hence another tool in this package circumvents the rasterization by the player o
 
 When using both components (command-line and DAW) on the same MIDI data they typically produce audio output with a difference of less than -200dBFS in a spectrum analysis.
 
-Those components are currently available - as x86_64 versions - for Windows and Linux as VST3, for MacOS as VST3 and AU for x86_64 and ARM64.
+Those components are currently available - as x86_64 versions - for Windows and Linux as LV2 and VST3, for MacOS as  AU, LV2 and VST3 for x86_64 and ARM64.
 
 All the code is open-source; hence you can check and adapt it to your needs.
 
@@ -38,7 +38,7 @@ All the code is open-source; hence you can check and adapt it to your needs.
 
 The installation is as follows:
 
-   1. Expand the appropriate binary archive of <TT>FluidSynthPlugin</TT> for your platform from this [repository](../../releases) into the directory for VST plugins of your DAW.
+   1. Expand the appropriate binary archive of <TT>FluidSynthPlugin</TT> for your platform from this [repository](../../releases) into the directory for plugins of your DAW.
 
    2. The distribution also contains a documentation [pdf file](./FluidSynthPlugin-documentation.pdf) in subdirectory doc and test files in subdirectory test (for details on the regression test see below).
 
@@ -133,7 +133,7 @@ There are two license models for this project:
 
   - The source code is provided with an [**MIT license**](./LICENSE.txt).
 
-  - The VST and AU files given in the release are provided with an [**AGPL v3 license**](BINARY_LICENSE.txt) since they contain parts of the JUCE framework.
+  - The AU, LV2 and VST files given in the release are provided with an [**AGPL v3 license**](BINARY_LICENSE.txt) since they contain parts of the JUCE framework.
 
 This means that if you do *not* use the given binaries and compile the source code by yourself, the MIT license applies.  If you *do* use the binaries, then the AGPL v3 license applies.
 

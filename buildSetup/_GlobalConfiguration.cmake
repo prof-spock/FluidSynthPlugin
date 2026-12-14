@@ -27,14 +27,11 @@ ELSE()
     SET(GLOB_nullDeviceName "/dev/null")
 ENDIF()
 
-IF(APPLE)
-    # universal build for Intel and Apple Silicon
-    SET(GLOB_platformName
-        ${CMAKE_SYSTEM_NAME}-x86_64+arm64)
-ELSE()
-    SET(GLOB_platformName
-        ${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR})
-ENDIF()
+# on Apple universal build for Intel and Apple Silicon, host build on
+# other platforms
+UTIL_String_setConditionally(GLOB_systemExtension APPLE
+                             "x86_64+arm64" ${CMAKE_SYSTEM_PROCESSOR})
+SET(GLOB_platformName "${CMAKE_SYSTEM_NAME}-${GLOB_systemExtension}")
 
 MESSAGE(STATUS "platformName = " ${GLOB_platformName})
 
@@ -43,7 +40,7 @@ MESSAGE(STATUS "platformName = " ${GLOB_platformName})
 #------------
 
 # the subdirectory for the configuration used
-SET(GLOB_configurationSubdirectory ${CMAKE_BUILD_TYPE})
+SET(GLOB_configurationSubdirectory $<CONFIG>)
 SET(GLOB_buildDirectory ${CMAKE_CURRENT_BINARY_DIR})
 
 IF("${GLOB_projectRootDirectory}" STREQUAL "")
@@ -67,7 +64,7 @@ CMAKE_PATH(APPEND GLOB_platformTargetSubdirectory
            "${GLOB_configurationSubdirectory}")
 MESSAGE(STATUS "platformTargetSubdirectory = "
         ${GLOB_platformTargetSubdirectory})
-FILE(MAKE_DIRECTORY ${GLOB_platformTargetSubdirectory})
+##TT FILE(MAKE_DIRECTORY ${GLOB_platformTargetSubdirectory})
 
 # --- documentation ---
 IF("${GLOB_docDirectory}" STREQUAL "")
@@ -180,6 +177,8 @@ FUNCTION(GLOB_makeTarget_documentation
 
     SET(documentationTargetName ${targetName})
     ADD_CUSTOM_TARGET(${documentationTargetName} ALL)
+    UTIL_Target_setFolder(${documentationTargetName}
+                          ${documentationTargetName})
 
     # -- LaTeX documentation --
     IF(NOT LATEX_PDFLATEX_FOUND)
@@ -188,6 +187,7 @@ FUNCTION(GLOB_makeTarget_documentation
         SET(targetName pdfDocumentation)
         GLOB_makeTarget_documentationLaTeX(${targetName})
         ADD_DEPENDENCIES(${documentationTargetName} ${targetName})
+        UTIL_Target_setFolder(${targetName} ${documentationTargetName})
     ENDIF()
 
     # -- DoxyGen documentation --
@@ -198,6 +198,7 @@ FUNCTION(GLOB_makeTarget_documentation
         GLOB_makeTarget_documentationInternal(${targetName}
                                              ${sourceFileList})
         ADD_DEPENDENCIES(${documentationTargetName} ${targetName})
+        UTIL_Target_setFolder(${targetName} ${documentationTargetName})
     ENDIF()
 ENDFUNCTION(GLOB_makeTarget_documentation)
 
@@ -292,7 +293,7 @@ FUNCTION(GLOB_install_documentationPDF)
         # WORKAROUND: find the path of the PDF file from some target
         CMAKE_PATH(SET specificTargetDirectory NORMALIZE
                    ${GLOB_targetDirectory}/doc)
-        FILE(REMOVE_RECURSE ${specificTargetDirectory})
+        UTIL_Install_removeDirectory(${specificTargetDirectory})
         INSTALL(FILES ${GLOB_buildDirectory}/${GLOB_docLaTeXFileNameStem}.pdf
                 DESTINATION ${specificTargetDirectory})
     ENDIF()
@@ -302,14 +303,14 @@ ENDFUNCTION(GLOB_install_documentationPDF)
 
 FUNCTION(GLOB_install_testFiles regressionTestFileList)
     # installs all files in <regressionTestFileList> into test
-    # directory
+    # dircetory
 
     CMAKE_PATH(SET specificTargetDirectory NORMALIZE
                ${GLOB_targetDirectory}/test)
-    FILE(REMOVE_RECURSE ${specificTargetDirectory})
+    UTIL_Install_removeDirectory(${specificTargetDirectory})
 
     FOREACH(testFile ${regressionTestFileList})
         INSTALL(FILES ${testFile}
-            DESTINATION ${specificTargetDirectory})
+                DESTINATION ${specificTargetDirectory})
     ENDFOREACH()
 ENDFUNCTION(GLOB_install_testFiles)

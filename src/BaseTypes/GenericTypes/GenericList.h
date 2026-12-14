@@ -170,7 +170,7 @@ namespace BaseTypes::GenericTypes {
                 result += (i == 0 ? "" : ", ");
 
                 if (elementToString == nullptr) {
-                    result += "?" + std::to_string(int(i)) + "?";
+                    result += "?" + i.toString() + "?";
                 } else {
                     const ElementType& element = at(i);
                     result += (*elementToString)(element);

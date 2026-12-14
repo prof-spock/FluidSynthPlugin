@@ -149,6 +149,11 @@ namespace MIDI {
 
     /*====================*/
 
+    Boolean operator == (IN MidiEventKind& self, IN MidiEventKind& other);
+    Boolean operator != (IN MidiEventKind& self, IN MidiEventKind& other);    
+
+    /*====================*/
+
     /**
      * the kind of a MIDI meta event
      */

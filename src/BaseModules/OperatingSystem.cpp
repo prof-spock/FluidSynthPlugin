@@ -172,49 +172,8 @@ static Boolean _environmentValue (IN String& variableName,
 }
 
 /*====================*/
-
-Boolean OperatingSystem::directoryExists (IN String& directoryName)
-{
-    Logging_trace1(">>: %1", directoryName);
-    Boolean result = FileSystem::is_directory(directoryName);
-    Logging_trace1("<<: %1", TOSTRING(result));
-    return result;
-}
-
-/*--------------------*/
-
-Boolean OperatingSystem::fileExists (IN String& fileName)
-{
-    Logging_trace1(">>: %1", fileName);
-    Boolean result = FileSystem::is_regular_file(fileName);
-    Logging_trace1("<<: %1", TOSTRING(result));
-    return result;
-}
-
-/*--------------------*/
-
-StringList OperatingSystem::fileNameList (IN String& directoryName,
-                                          IN Boolean plainFilesOnly)
-{
-    Logging_trace2(">>: directory = %1, plainFilesOnly = %2",
-                   directoryName, TOSTRING(plainFilesOnly));
-
-    StringList result;
-
-    for (auto& file : FileSystem::directory_iterator(directoryName)) {
-        Boolean isPlainFile = file.is_regular_file();
-        String fileName = file.path().filename().string();
-
-        if (isPlainFile == plainFilesOnly) {
-            result.append(fileName);
-        }
-    }
-    
-    Logging_trace1("<<: %1", result.toString());
-    return result;
-}
-
-/*--------------------*/
+/* EXPORTED FUNCTIONS */
+/*====================*/
 
 String OperatingSystem::basename (IN String& fileName,
                                   IN Boolean extensionIsShown)
@@ -224,13 +183,17 @@ String OperatingSystem::basename (IN String& fileName,
 
     String result;
 
-    const Natural undefined = Natural::maximumValue(); 
-    Natural aPosition = STR::findFromEnd(fileName, "/");
-    Natural bPosition = STR::findFromEnd(fileName, "\\");
+    const Natural undefined = Natural::maximumValue();
+
+    const Natural aPosition = STR::findFromEnd(fileName, "/");
+    const Natural bPosition = STR::findFromEnd(fileName, "\\");
     Natural position =
         (bPosition == undefined ? aPosition
          : (aPosition == undefined ? bPosition
             : Natural::maximum(aPosition, bPosition)));
+    Logging_trace3("--: aPosition = %1, bPosition = %2, position = %3",
+                   TOSTRING(aPosition), TOSTRING(bPosition),
+                   TOSTRING(position));
 
     if (position == undefined) {
         result = fileName;
@@ -241,12 +204,22 @@ String OperatingSystem::basename (IN String& fileName,
     if (!extensionIsShown) {
         Natural dotPosition = STR::findFromEnd(result, ".");
 
-        if (position != undefined) {
+        if (dotPosition != undefined) {
             result = STR::prefix(result, dotPosition);
         }
     }
     
     Logging_trace1("<<: %1", result);
+    return result;
+}
+
+/*--------------------*/
+
+Boolean OperatingSystem::directoryExists (IN String& directoryName)
+{
+    Logging_trace1(">>: %1", directoryName);
+    Boolean result = FileSystem::is_directory(directoryName);
+    Logging_trace1("<<: %1", TOSTRING(result));
     return result;
 }
 
@@ -301,11 +274,55 @@ String OperatingSystem::executableDirectoryPath (IN Boolean isExecutable)
 
 /*--------------------*/
 
-/**
- * Sleeps for <C>duration</C>.
- *
- * @param[in] duration  sleep duration (in seconds)
- */
+Boolean OperatingSystem::fileExists (IN String& fileName)
+{
+    Logging_trace1(">>: %1", fileName);
+    Boolean result = FileSystem::is_regular_file(fileName);
+    Logging_trace1("<<: %1", TOSTRING(result));
+    return result;
+}
+
+/*--------------------*/
+
+StringList OperatingSystem::fileNameList (IN String& directoryName,
+                                          IN Boolean plainFilesOnly)
+{
+    Logging_trace2(">>: directory = %1, plainFilesOnly = %2",
+                   directoryName, TOSTRING(plainFilesOnly));
+
+    StringList result;
+
+    for (auto& file : FileSystem::directory_iterator(directoryName)) {
+        Boolean isPlainFile = file.is_regular_file();
+        String fileName = file.path().filename().string();
+
+        if (isPlainFile == plainFilesOnly) {
+            result.append(fileName);
+        }
+    }
+    
+    Logging_trace1("<<: %1", result.toString());
+    return result;
+}
+
+/*--------------------*/
+
+Boolean OperatingSystem::makeDirectory (IN String& directoryName)
+{
+    Logging_trace1(">>: %1", directoryName);
+
+    Boolean result = true;
+
+    if (!directoryExists(directoryName)) {
+        result = FileSystem::create_directories(directoryName);
+    }
+
+    Logging_trace1("<<: %1", TOSTRING(result));
+    return result;
+}
+
+/*--------------------*/
+
 void OperatingSystem::sleep (IN Duration duration)
 {
     Time startTime = Time_withinProcess();

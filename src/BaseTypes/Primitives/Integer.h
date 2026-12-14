@@ -17,7 +17,7 @@
 
 #include <cmath>
 #include <stdexcept>
-#include "Natural.h"
+#include "Character.h"
 
 /*====================*/
 
@@ -84,8 +84,19 @@ namespace BaseTypes::Primitives {
         String toString (IN Natural precision = Natural{0},
                          IN String& padString = "0") const
         {
-            String result = std::to_string(_value);
-            const Natural length{result.size()};
+            const Boolean isNegative = (_value < 0);
+            String result;
+            String decimalDigitList = "0123456789";
+            Natural n = std::abs(_value);
+
+            do {
+                Natural digitValue = n % 10;
+                n = n / 10;
+                Character digit = decimalDigitList.at((size_t) digitValue);
+                result = digit.toString() + result;
+            } while (n > 0);
+
+            const Natural length{result.size() + (isNegative ? 1 : 0)};
             Natural padCount =
                 (precision > length ? precision - length : 0);
 
@@ -94,6 +105,7 @@ namespace BaseTypes::Primitives {
                 padCount--;
             }
 
+            result = (isNegative ? "-" : "") + result;
             return result;
         }
 

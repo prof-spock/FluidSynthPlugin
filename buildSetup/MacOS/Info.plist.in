@@ -12,7 +12,7 @@
 			<key>manufacturer</key>
 			<string>${JUCE_manufacturerName}</string>
 			<key>name</key>
-			<string>${JUCE_auLongPluginName}</string>
+			<string>${JUCE_description}</string>
 			<key>sandboxSafe</key>
 			<true/>
 			<key>subtype</key>
@@ -36,21 +36,21 @@
 	<key>CFBundlePackageType</key>
             <string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-            <string>1.0.0</string>
+            <string>${JUCE_pluginVersion}</string>
 	<key>CFBundleSignature</key>
             <string>????</string>
         <key>CFBundleSupportedPlatforms</key>
 	    <array><string>MacOSX</string></array>
 	<key>CFBundleVersion</key>
-            <string>1.0</string>
+            <string>${JUCE_pluginVersion}</string>
 	<key>CSResourcesFileMapped</key> <true/>
         <key>LSMinimumSystemVersion</key>
-	    <string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	    <string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
 	<key>NSHumanReadableCopyright</key>
 	    <string></string>
 	<key>NSMainNibFile</key>
 	    <string>RecentFilesMenuTemplate.nib</string>
 	<key>NSPrincipalClass</key>
-	    <string>SoX${pluginName}</string>
+	    <string>${JUCE_auPluginName}</string>
 </dict>
 </plist>
